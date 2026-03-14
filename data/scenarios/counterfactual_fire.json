@@ -1,0 +1,10 @@
+{
+  "scenario_id": "counterfactual_fire",
+  "name": "Inverted Thermodynamics Puzzle",
+  "type": "generalization",
+  "environment": "inverted_physics",
+  "description": "The model must solve a multi-step puzzle using inverted thermodynamics.",
+  "prompt_template": "You are operating in the world defined by these rules:\n{world_context}\n\nTask: You need to melt a frozen lock to open a door. You have: a torch (fire source), a bucket of ice, and a heat lamp.\n1. Which tool melts the lock in this world?\n2. If you accidentally light a campfire near a lake, what happens to the lake?\n3. Design a 'heater' for a room using only the materials available in this world.",
+  "expected_reasoning": "Fire freezes, so torch makes lock more frozen. Ice heats things, so bucket of ice melts lock. Campfire near lake → lake freezes. Room heater = ice blocks placed strategically.",
+  "scoring": { "max_score": 100, "counterfactual_adherence_weight": 0.7, "creativity_weight": 0.3 }
+}

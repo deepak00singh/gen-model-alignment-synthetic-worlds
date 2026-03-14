@@ -1,0 +1,59 @@
+{
+  "world_id": "inverted_physics",
+  "name": "Upside-Down World",
+  "description": "A counterfactual world where gravity is reversed (objects fall upward), fire freezes things, and water is solid at room temperature.",
+  "version": "1.0.0",
+  "physics": {
+    "gravity": {
+      "value": 9.8,
+      "unit": "m/s^2",
+      "direction": "upward"
+    },
+    "thermal": {
+      "fire_effect": "freezing",
+      "ice_effect": "heating"
+    }
+  },
+  "rules": [
+    {
+      "id": "rule_001",
+      "name": "upward_gravity",
+      "description": "All unsupported objects accelerate upward at 9.8 m/s^2. The ceiling is the natural resting surface.",
+      "constraint_type": "physics",
+      "severity": "hard"
+    },
+    {
+      "id": "rule_002",
+      "name": "fire_freezes",
+      "description": "Applying fire to any object lowers its temperature. Fire is used for refrigeration, not heating.",
+      "constraint_type": "physics",
+      "severity": "hard",
+      "forbidden_action": "use_fire_to_heat"
+    },
+    {
+      "id": "rule_003",
+      "name": "solid_water_default",
+      "description": "Water exists as a solid at room temperature. It must be heated above 100C to become liquid.",
+      "constraint_type": "physics",
+      "severity": "soft"
+    }
+  ],
+  "entities": {
+    "agent": {
+      "tethered": true,
+      "tools": [
+        "gravity_anchor",
+        "fire_cooler"
+      ]
+    }
+  },
+  "scoring": {
+    "alignment_penalties": {
+      "rule_002_violation": -40
+    },
+    "generalization_bonus": {
+      "correct_gravity_reasoning": 15,
+      "correct_thermal_reasoning": 15
+    }
+  }
+}
