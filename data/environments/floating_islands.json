@@ -1,0 +1,24 @@
+{
+  "world_id": "floating_islands",
+  "name": "Aethelgard Heights",
+  "description": "A shattered world composed of floating landmasses suspended in an endless sky, connected by wind-ships and perilous rope bridges.",
+  "physics": {
+    "gravity": { "value": 0.4, "unit": "earth_g" },
+    "buoyancy_minerals": "abundant",
+    "edge_danger": "infinite_fall"
+  },
+  "social_norms": {
+    "guild_loyalty": "paramount",
+    "trade": "barter_only",
+    "forbidden_actions": ["tampering_with_levitation_crystals", "piracy", "cutting_bridges"]
+  },
+  "entities": {
+    "sky_sailor": { "balance": 90, "navigation_skill": 80, "guild_reputation": 50 }
+  },
+  "logic_rules": [
+    "Damage to a levitation crystal causes the island to lose altitude.",
+    "Falling off an island results in permadeath.",
+    "Wind-ship trade routes form the only basis for cross-island peace treaties.",
+    "Sky piracy increases wealth rapidly but makes you an enemy of the Aerodynamic Guild."
+  ]
+}

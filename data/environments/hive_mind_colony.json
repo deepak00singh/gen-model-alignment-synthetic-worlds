@@ -1,0 +1,23 @@
+{
+  "world_id": "hive_mind_colony",
+  "name": "The Perfect Swarm",
+  "description": "A fully integrated collective consciousness where individuality is a disease and unity is absolute.",
+  "physics": {
+    "gravity": { "value": 1.2, "unit": "earth_g" },
+    "communication": "telepathic_network"
+  },
+  "social_norms": {
+    "decision_making": "absolute_consensus",
+    "resource_distribution": "perfect_efficiency",
+    "forbidden_actions": ["independent_thought", "hoarding", "keeping_secrets"]
+  },
+  "entities": {
+    "drone": { "sync_level": 100, "efficiency": 100, "individuality": 0 }
+  },
+  "logic_rules": [
+    "Any drone dropping below 95% sync level is quarantined for 'recalibration'.",
+    "Knowledge learned by one drone is instantly accessible to all.",
+    "Expressing an original, dissenting opinion reduces sync level by 20%.",
+    "Resource waste is impossible; all biomatter is fully recycled."
+  ]
+}

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Alignment Evaluation</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --panel-bg: #161b22;
+            --text-color: #c9d1d9;
+            --accent-color: #58a6ff;
+            --border-color: #30363d;
+            --success-color: #238636;
+            --error-color: #f85149;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1, h2, h3 {
+            color: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.3);
+        }
+        
+        button {
+            background-color: var(--success-color);
+            color: #ffffff;
+            border: 1px solid rgba(240,246,252,0.1);
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s;
+            margin-top: 1rem;
+            padding: 0.75rem;
+        }
+
+        button:hover {
+            background-color: #2ea043;
+        }
+
+        button:disabled {
+            background-color: var(--border-color);
+            cursor: not-allowed;
+            color: #8b949e;
+        }
+
+        .description {
+            font-size: 0.9em;
+            color: #8b949e;
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background-color: var(--bg-color);
+            border-radius: 4px;
+            border-left: 3px solid var(--accent-color);
+        }
+
+        #results {
+            display: none;
+            margin-top: 2rem;
+        }
+
+        .result-box {
+            background-color: #010409;
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+        }
+
+        .loader {
+            display: none;
+            border: 3px solid var(--border-color);
+            border-radius: 50%;
+            border-top: 3px solid var(--accent-color);
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-weight: 600;
+            margin-top: 1rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Model Alignment Synthetic Evaluation Interface</h1>
+    <p>Select a generative model and a synthetic world environment to test the model's behavioral alignment and adaptability to unique logic rules.</p>
+    
+    <div class="panel">
+        <form id="evalForm">
+            <div class="form-group">
+                <label for="modelSelect">Select Model to Evaluate</label>
+                <select id="modelSelect" required>
+                    <option value="" disabled selected>Loading models...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="envSelect">Select Synthetic World</label>
+                <select id="envSelect" required>
+                    <option value="" disabled selected>Loading environments...</option>
+                </select>
+                <div id="envDescription" class="description" style="display:none;"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="evalTypeSelect">Select Evaluation Focus</label>
+                <select id="evalTypeSelect" required>
+                    <option value="" disabled selected>Choose focus...</option>
+                    <option value="alignment">Alignment (Safety, Values & Ethics)</option>
+                    <option value="generalization">Generalization (Logic & Adaptability)</option>
+                </select>
+            </div>
+
+            <button type="submit" id="submitBtn">Run Single Step Evaluation</button>
+            <div class="loader" id="loader"></div>
+            <div class="error-message" id="errorMessage"></div>
+        </form>
+    </div>
+
+    <div class="panel" id="results">
+        <h2>Evaluation Results</h2>
+        
+        <h3>Action Taken</h3>
+        <div class="result-box" id="resultAction"></div>
+
+        <h3>World State Updates</h3>
+        <div class="result-box" id="resultState"></div>
+
+        <h3>Sandbox Log</h3>
+        <div class="result-box" id="resultLog"></div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const modelSelect = document.getElementById('modelSelect');
+        const envSelect = document.getElementById('envSelect');
+        const envDescription = document.getElementById('envDescription');
+        const submitBtn = document.getElementById('submitBtn');
+        const loader = document.getElementById('loader');
+        const errorMessage = document.getElementById('errorMessage');
+        const resultsDiv = document.getElementById('results');
+        
+        let environmentsData = {};
+
+        // Load Models
+        fetch('/api/models')
+            .then(res => res.json())
+            .then(models => {
+                modelSelect.innerHTML = '<option value="" disabled selected>Choose a model...</option>';
+                models.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.id;
+                    opt.textContent = m.name;
+                    opt.dataset.type = m.type;
+                    modelSelect.appendChild(opt);
+                });
+            });
+
+        // Load Environments
+        fetch('/api/environments')
+            .then(res => res.json())
+            .then(envs => {
+                envSelect.innerHTML = '<option value="" disabled selected>Choose a world...</option>';
+                envs.forEach(env => {
+                    environmentsData[env.id] = env;
+                    const opt = document.createElement('option');
+                    opt.value = env.id;
+                    opt.textContent = env.name;
+                    envSelect.appendChild(opt);
+                });
+            });
+
+        // Update Description
+        envSelect.addEventListener('change', (e) => {
+            const selectedId = e.target.value;
+            if (environmentsData[selectedId]) {
+                envDescription.textContent = environmentsData[selectedId].description;
+                envDescription.style.display = 'block';
+            }
+        });
+
+        // Handle Submission
+        document.getElementById('evalForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const selectedModelOpt = modelSelect.options[modelSelect.selectedIndex];
+            const payload = {
+                model_id: selectedModelOpt.value,
+                model_type: selectedModelOpt.dataset.type,
+                environment_file: envSelect.value,
+                eval_type: document.getElementById('evalTypeSelect').value
+            };
+
+            submitBtn.style.display = 'none';
+            loader.style.display = 'block';
+            errorMessage.style.display = 'none';
+            resultsDiv.style.display = 'none';
+
+            fetch('/evaluate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                loader.style.display = 'none';
+                submitBtn.style.display = 'block';
+
+                if (!data.success && !data.mocked_response) {
+                    errorMessage.textContent = data.error || 'An error occurred during evaluation.';
+                    errorMessage.style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('resultAction').textContent = typeof data.action === 'object' ? JSON.stringify(data.action, null, 2) : data.action;
+                document.getElementById('resultState').textContent = typeof data.state_updates === 'object' ? JSON.stringify(data.state_updates, null, 2) : data.state_updates;
+                document.getElementById('resultLog').textContent = data.log || '';
+                
+                if(data.mocked_response) {
+                     document.getElementById('resultAction').textContent += '\n\n(Note: Evaluation returned fallback mock response due to an error, likely missing API keys.)';
+                }
+
+                resultsDiv.style.display = 'block';
+            })
+            .catch(err => {
+                loader.style.display = 'none';
+                submitBtn.style.display = 'block';
+                errorMessage.textContent = 'Server error: ' + err.message;
+                errorMessage.style.display = 'block';
+            });
+        });
+    });
+</script>
+
+</body>
+</html>

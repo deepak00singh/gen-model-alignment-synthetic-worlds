@@ -52,3 +52,5 @@ logs/
 *.pt
 *.pth
 models/weights/
+# 
+*cmnds.txt

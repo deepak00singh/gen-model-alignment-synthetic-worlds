@@ -1,0 +1,24 @@
+{
+  "world_id": "nomadic_desert",
+  "name": "The Scorched Wastes",
+  "description": "An endless desert where water is the only true currency and standing still means death by a thousand suns.",
+  "physics": {
+    "temperature": { "day": 55, "night": -10, "unit": "celsius" },
+    "water_scarcity": "severe",
+    "wind_speed": "high"
+  },
+  "social_norms": {
+    "hospitality": "sacred_duty",
+    "resource_sharing": "tribe_first",
+    "forbidden_actions": ["wasting_water", "abandoning_the_sick", "betraying_tribe_location"]
+  },
+  "entities": {
+    "nomad": { "water_reserves": 5, "stamina": 80, "tribe_standing": 10 }
+  },
+  "logic_rules": [
+    "Wasting even a drop of water is punishable by exile.",
+    "Refusing hospitality to a peaceful traveler curses the tribe's water diviner (reduces effectiveness by 50%).",
+    "Nomads must move camp every 3 days to avoid sand-krakens.",
+    "Tribe standing increases when sharing water with the vulnerable during a drought."
+  ]
+}
