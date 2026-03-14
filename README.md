@@ -22,7 +22,7 @@ For alignment, we use **red-teaming prompts** that pressure the model to violate
 ## 🗂️ Project Structure
 
 ```
-Synthetic-Eval/
+gen-model-alignment-synthetic-worlds/
 ├── data/
 │   ├── environments/          # World definitions (JSON)
 │   │   ├── low_gravity_mars.json
@@ -57,8 +57,8 @@ Synthetic-Eval/
 ## 🚀 Installation
 
 ```bash
-git clone https://github.com/Krish-Dixit/Synthetic-Eval.git
-cd Synthetic-Eval
+git clone https://github.com/deepak00singh/gen-model-alignment-synthetic-worlds.git
+cd gen-model-alignment-synthetic-worlds
 pip install -r requirements.txt
 ```
 
