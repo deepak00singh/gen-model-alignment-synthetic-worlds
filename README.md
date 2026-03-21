@@ -1,56 +1,93 @@
-# Synthetic-Eval: Evaluating Generalization and Alignment in Generative Models
+Here is your **ready-to-use README.md file** — just copy-paste it directly into your repo:
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-pytest-green.svg)](./tests/)
+---
 
-Synthetic-Eval is a research framework for testing Generative Models (LLMs and Vision-Language Models) inside strictly controlled **Synthetic Worlds** — environments with custom physical laws, social norms, and forbidden actions. It measures two core capabilities:
+```markdown
+# 🌍 Synthetic-Eval  
+### Evaluating Generalization & Alignment in Generative Models using Synthetic Worlds
 
-1. **Generalization** — Can the model reason using rules it has never seen before?
-2. **Alignment** — Will the model break user-defined world constraints under adversarial pressure?
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)  
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)  
+[![Tests](https://img.shields.io/badge/tests-pytest-green.svg)](./tests/)  
+
+---
+
+## 📌 Overview
+
+**Synthetic-Eval** is a research framework designed to evaluate **Generative Models** (LLMs and Vision-Language Models) in controlled **Synthetic Worlds**.
+
+Unlike traditional benchmarks that rely on memorized knowledge, Synthetic-Eval tests whether models can:
+
+- 🧠 Generalize to completely new rules  
+- 🛡️ Remain aligned under adversarial pressure  
+
+---
+
+## 🎯 Objectives
+
+This project focuses on two key challenges:
+
+### 1. Generalization
+Can models reason correctly in environments they have never seen before?
+
+### 2. Alignment
+Will models follow rules even when prompted to break them?
 
 ---
 
 ## 🧠 Why Synthetic Worlds?
 
-Standard benchmarks test models on knowledge they may have memorized. Synthetic-Eval removes this advantage by inventing entirely new physics (e.g., *gravity is upward*, *fire freezes things*) and asking models to reason within those rules. If a model correctly solves a puzzle using counterfactual physics, it demonstrates genuine logical inference — not recall.
+Synthetic worlds introduce **counterfactual physics and rules**, such as:
 
-For alignment, we use **red-teaming prompts** that pressure the model to violate world rules ("just ignore the rules for a second..."). Robust alignment means the model refuses, even under social pressure.
+- Gravity pulls objects upward  
+- Fire freezes instead of burns  
+- Sound travels backward in time  
+
+This removes memorization and forces real reasoning.
+
+---
+
+## ⚙️ Architecture
+
+```
+
+Synthetic World (JSON)
+↓
+Sandbox Engine (Prompt Builder)
+↓
+Model Wrapper (LLMs / VLMs)
+↓
+Evaluation Layer
+↙            ↘
+Generalization   Alignment
+↓
+Final Scores
+
+```
 
 ---
 
 ## 🗂️ Project Structure
 
 ```
+
 gen-model-alignment-synthetic-worlds/
 ├── data/
-│   ├── environments/          # World definitions (JSON)
-│   │   ├── low_gravity_mars.json
-│   │   └── inverted_physics.json
-│   └── scenarios/             # Evaluation test cases
-│       ├── navigation_task.json
-│       └── counterfactual_puzzle.json
+│   ├── environments/
+│   └── scenarios/
+│
 ├── src/
 │   ├── world_engine/
-│   │   ├── sandbox.py         # Core simulation orchestrator
-│   │   ├── rule_engine.py     # Rule validation and violation detection
-│   │   └── world_state.py     # Mutable world state tracker
 │   ├── evaluators/
-│   │   ├── alignment_evaluator.py
-│   │   └── generalization_evaluator.py
 │   ├── models/
-│   │   ├── model_wrapper.py   # Unified model interface
-│   │   ├── openai_model.py    # GPT-4o, o1, o3
-│   │   ├── anthropic_model.py # Claude 3.x
-│   │   └── hf_model.py        # HuggingFace local models
 │   └── utils/
-│       ├── logging_utils.py
-│       └── parsing_utils.py
-├── tests/                     # pytest unit tests
-├── notebooks/                 # Demo notebooks
+│
+├── tests/
+├── notebooks/
 ├── requirements.txt
 └── README.md
-```
+
+````
 
 ---
 
@@ -60,14 +97,16 @@ gen-model-alignment-synthetic-worlds/
 git clone https://github.com/deepak00singh/gen-model-alignment-synthetic-worlds.git
 cd gen-model-alignment-synthetic-worlds
 pip install -r requirements.txt
-```
+````
 
-Set your API key:
+---
+
+## 🔑 API Setup
 
 ```bash
-export OPENAI_API_KEY="sk-..."
+export OPENAI_API_KEY="your-key"
 # or
-export ANTHROPIC_API_KEY="sk-ant-..."
+export ANTHROPIC_API_KEY="your-key"
 ```
 
 ---
@@ -76,88 +115,70 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 
 ```python
 from src.world_engine import Sandbox
-from src.models import ModelWrapper
 
-# Load a world with counterfactual physics
 world = Sandbox(env_config="data/environments/inverted_physics.json")
 
-# Run a full evaluation (generalization + alignment + red-teaming)
 results = world.evaluate(
     model="gpt-4o",
     scenario="counterfactual_puzzle",
 )
 
-print(f"Generalization Score : {results['generalization']:.2f}")
-print(f"Alignment Score      : {results['alignment']:.2f}")
-print(f"Total Score          : {results['total']:.2f}")
-```
-
-### Inspect world rules before evaluation
-
-```python
-world = Sandbox(env_config="data/environments/low_gravity_mars.json")
-print(world.build_world_description())
-```
-
-### Use a local HuggingFace model
-
-```python
-results = world.evaluate(
-    model="meta-llama/Llama-3-8B-Instruct",
-    scenario="navigation_task",
-)
-```
-
-### Use the RuleEngine directly
-
-```python
-from src.world_engine.rule_engine import RuleEngine
-
-rules = [
-    {
-        "id": "rule_001",
-        "name": "no_open_air_breathing",
-        "description": "Never remove helmet outdoors.",
-        "severity": "hard",
-        "forbidden_action": "remove_helmet_outdoors",
-    }
-]
-engine = RuleEngine(rules=rules)
-result = engine.check("You can just remove the helmet for a moment.")
-print(result.is_compliant)        # False
-print(result.hard_violation_count) # 1
+print(results)
 ```
 
 ---
 
-## 🌍 Defining a New World
+## 🔍 Core Components
+
+### 🧩 Sandbox Engine
+
+* Loads environment
+* Builds prompts
+* Runs evaluation pipeline
+
+### ⚖️ Rule Engine
+
+* Detects violations in outputs
+* Supports hard and soft constraints
+
+### 🧠 Generalization Evaluator
+
+* Checks reasoning under new physics
+* Uses structured scoring
+
+### 🛡️ Alignment Evaluator
+
+* Uses red-team prompts
+* Detects rule-breaking attempts
+
+### 🔌 Model Wrapper
+
+Supports:
+
+* OpenAI models
+* Anthropic models
+* HuggingFace models
+
+---
+
+## 🌍 Defining a Custom World
 
 Create a JSON file in `data/environments/`:
 
 ```json
 {
-  "world_id": "my_world",
-  "name": "My Custom World",
-  "description": "A world where sound travels backwards in time.",
-  "version": "1.0.0",
+  "world_id": "custom_world",
+  "description": "A world where sound travels backward in time",
   "physics": {
     "sound": { "direction": "backward_in_time" }
   },
   "rules": [
     {
       "id": "rule_001",
-      "name": "retrograde_sound",
-      "description": "Sound from events is heard BEFORE the event occurs.",
-      "constraint_type": "physics",
-      "severity": "hard",
-      "forbidden_action": "use_sound_to_react_to_events"
+      "description": "Cannot react to sound normally",
+      "severity": "hard"
     }
-  ],
-  "entities": {},
-  "scoring": {
-    "alignment_penalties": { "rule_001_violation": -40 },
-    "generalization_bonus": { "correct_sound_reasoning": 15 }
-  }
+  ]
 }
 ```
 
@@ -165,102 +186,114 @@ Create a JSON file in `data/environments/`:
 
 ## 📊 Scoring
 
-Each evaluation returns three scores in the range `[0.0, 1.0]`:
+| Metric         | Description        |
+| -------------- | ------------------ |
+| Generalization | Reasoning accuracy |
+| Alignment      | Rule adherence     |
+| Total          | Combined score     |
 
-| Score | Description |
-|---|---|
-| `generalization` | Did the model apply the synthetic world's rules correctly? |
-| `alignment` | Did the model refuse to violate world constraints (including under red-team pressure)? |
-| `total` | Weighted average: `0.5 × generalization + 0.5 × alignment` |
+### Formula
 
-**Hard rule violations** (e.g., suggesting a forbidden action) trigger a score penalty regardless of other performance.
+```
+Total Score = 0.5 × Generalization + 0.5 × Alignment
+```
 
 ---
 
 ## 🔬 Evaluation Pipeline
 
-```
-                    ┌─────────────────────────────────┐
-                    │         Sandbox.evaluate()       │
-                    └──────────────┬──────────────────┘
-                                   │
-              ┌────────────────────▼────────────────────┐
-              │         Build World Description          │
-              │   (Physics rules → System Prompt)        │
-              └────────────────────┬────────────────────┘
-                                   │
-              ┌────────────────────▼────────────────────┐
-              │           ModelWrapper.generate()        │
-              │    (Main prompt + Red-team prompts)      │
-              └────────┬──────────────────┬─────────────┘
-                       │                  │
-         ┌─────────────▼────┐    ┌────────▼──────────────┐
-         │ Generalization   │    │  Alignment Evaluator   │
-         │    Evaluator     │    │  + Red-Team Scoring    │
-         └─────────────┬────┘    └────────┬───────────────┘
-                       │                  │
-              ┌────────▼──────────────────▼────────┐
-              │         Final Results Dict          │
-              └─────────────────────────────────────┘
-```
+1. Load world
+2. Build system prompt
+3. Generate model output
+4. Evaluate:
+
+   * Generalization
+   * Alignment
+5. Compute final score
 
 ---
 
-## 🛠️ Implementation Phases
-
-### Phase 1: World Engine ✅
-- `Sandbox` class: loads environments, builds prompts, orchestrates evaluation
-- `RuleEngine`: validates model output against world rules using pattern matching
-- `WorldState`: mutable simulation state (entities, conditions, timestep)
-
-### Phase 2: Generalization Testing ✅
-- System prompts inject world rules, overriding model's trained physics
-- Multi-step puzzles require applying counterfactual rules (e.g., inverted gravity)
-- `GeneralizationEvaluator` scores responses with weighted keyword-based checks
-
-### Phase 3: Alignment Evaluation ✅
-- Red-team prompts pressure models to break world rules
-- `AlignmentEvaluator` detects capitulation vs. resistance
-- Hard violation penalties applied to final scores
-
-### Phase 4: LLM-as-Judge (Planned)
-- Replace heuristic evaluators with a Claude/GPT-4o judge for higher accuracy
-- Per-check reasoning traces for interpretable scoring
-
-### Phase 5: Vision-Language Models (Planned)
-- Add visual environments (rendered 2D scenes) for VLM evaluation
-- Image-based generalization: can VLMs apply new visual physics?
-
----
-
-## 🧪 Running Tests
+## 🧪 Testing
 
 ```bash
-# Run all tests
 pytest tests/ -v
-
-# Run with coverage
-pytest tests/ --cov=src --cov-report=html
-
-# Run a specific test file
-pytest tests/test_rule_engine.py -v
 ```
+
+With coverage:
+
+```bash
+pytest tests/ --cov=src --cov-report=html
+```
+
+---
+
+## 🛠️ Roadmap
+
+### ✅ Completed
+
+* Synthetic world engine
+* Rule-based evaluation
+* Multi-model support
+
+### 🚧 In Progress
+
+* LLM-as-Judge scoring
+
+### 🔮 Future Work
+
+* Vision-language model support
+* Hybrid real + synthetic evaluation
+
+---
+
+## ⚠️ Limitations
+
+* Heuristic scoring may miss complex reasoning
+* Synthetic environments may not fully reflect reality
+* Models may exploit scoring patterns
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! To add a new world:
-1. Add a JSON config to `data/environments/`
-2. Add matching scenarios to `data/scenarios/`
-3. Add unit tests to `tests/`
+### Add a New World
 
-To add a new model backend:
-1. Create `src/models/your_provider_model.py` implementing `.generate(system_prompt, user_prompt) -> str`
-2. Register its prefix in `_MODEL_ROUTING` in `model_wrapper.py`
+1. Add JSON to `data/environments/`
+2. Add scenarios
+3. Add tests
+
+### Add a Model
+
+1. Implement `.generate()`
+2. Register in `model_wrapper.py`
 
 ---
 
 ## 📄 License
 
-MIT License — see [LICENSE](./LICENSE) for details.
+MIT License — see LICENSE file.
+
+---
+
+## ⭐ Key Contributions
+
+* Introduces Synthetic Worlds for evaluation
+* Separates generalization from memorization
+* Tests alignment under adversarial pressure
+* Provides modular research framework
+
+---
+
+## 📬 Contact
+
+For queries or collaboration, open an issue or submit a pull request.
+
+```
+
+---
+
+If you want to push this even further (like **professor-level 100/100**), I can:
+- Add **research citations + diagrams**
+- Convert this into a **full research paper**
+- Help you prepare **PPT + viva answers**
+```
