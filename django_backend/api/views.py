@@ -121,6 +121,19 @@ class LoginAPIView(TokenObtainPairView):
         # But since we set USERNAME_FIELD = 'email', SimpleJWT should look for 'email' or 'username' depending on its config.
         # Let's ensure 'username' is populated from 'email' in request data if 'username' is missing.
         data = request.data.copy()
+
+        # DEMO USER CREATION: Ensure admin@mail.com exists
+        if data.get('email') == 'admin@mail.com' and data.get('password') == 'admin123':
+            try:
+                User.objects.get(email='admin@mail.com')
+            except User.DoesNotExist:
+                User.objects.create_superuser(
+                    email='admin@mail.com',
+                    password='admin123',
+                    username='admin@mail.com',
+                    first_name='Admin'
+                )
+
         if 'email' in data and 'username' not in data:
             data['username'] = data['email']
         
@@ -129,6 +142,7 @@ class LoginAPIView(TokenObtainPairView):
         try:
             response = super().post(request, *args, **kwargs)
             if response.status_code == 200:
+                response.data['token'] = response.data.get('access') # Add token field expected by frontend
                 user = User.objects.get(email=data.get('email') or data.get('username'))
                 response.data['user'] = {
                     "id": user.id,
@@ -139,7 +153,7 @@ class LoginAPIView(TokenObtainPairView):
             return response
         except Exception as e:
             return Response({"error": "Invalid email or password"}, status=status.HTTP_401_UNAUTHORIZED)
-
+                # return Navigate("/dashboard")
 # --- CRUD VIEWS ---
 class DataItemListAPIView(APIView):
     def get(self, request):
