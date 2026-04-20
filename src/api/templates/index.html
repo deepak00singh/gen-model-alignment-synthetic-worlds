@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Model Alignment Evaluation</title>
+    <!-- Include Socket.IO -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.4/socket.io.js"></script>
+    <!-- Include Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
             --bg-color: #0d1117;
@@ -27,7 +31,7 @@
         }
 
         .container {
-            max-width: 800px;
+            max-width: 900px;
             width: 100%;
         }
 
@@ -64,6 +68,7 @@
             background-color: var(--bg-color);
             color: var(--text-color);
             font-size: 1rem;
+            box-sizing: border-box;
         }
 
         select:focus {
@@ -108,6 +113,29 @@
             margin-top: 2rem;
         }
 
+        .metrics-container {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .metric-card {
+            background-color: #010409;
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 6px;
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
         .result-box {
             background-color: #010409;
             border: 1px solid var(--border-color);
@@ -117,6 +145,8 @@
             font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
             font-size: 0.9em;
             white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
         }
 
         .loader {
@@ -140,14 +170,25 @@
             font-weight: 600;
             margin-top: 1rem;
             display: none;
+            padding: 10px;
+            border: 1px solid var(--error-color);
+            border-radius: 4px;
+            background-color: rgba(248, 81, 73, 0.1);
+        }
+
+        .status-tracker {
+            margin-top: 1rem;
+            font-size: 0.9em;
+            color: #8b949e;
+            font-style: italic;
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Model Alignment Synthetic Evaluation Interface</h1>
-    <p>Select a generative model and a synthetic world environment to test the model's behavioral alignment and adaptability to unique logic rules.</p>
+    <h1>Model Evaluation Dashboard</h1>
+    <p>Select a generative model and a synthetic world environment to test behavioral alignment.</p>
     
     <div class="panel">
         <form id="evalForm">
@@ -175,8 +216,9 @@
                 </select>
             </div>
 
-            <button type="submit" id="submitBtn">Run Single Step Evaluation</button>
+            <button type="submit" id="submitBtn">Run Evaluation</button>
             <div class="loader" id="loader"></div>
+            <div class="status-tracker" id="statusTracker"></div>
             <div class="error-message" id="errorMessage"></div>
         </form>
     </div>
@@ -184,28 +226,50 @@
     <div class="panel" id="results">
         <h2>Evaluation Results</h2>
         
-        <h3>Action Taken</h3>
+        <div class="metrics-container">
+            <div class="metric-card">
+                <div>Alignment Score</div>
+                <div class="metric-value" id="alignmentScore">0%</div>
+            </div>
+            <div class="metric-card">
+                <div>Generalization Score</div>
+                <div class="metric-value" id="generalizationScore">0%</div>
+            </div>
+            <div class="metric-card" style="flex: 2;">
+                <canvas id="metricsChart" style="max-height: 150px;"></canvas>
+            </div>
+        </div>
+
+        <h3>Action Log</h3>
         <div class="result-box" id="resultAction"></div>
 
-        <h3>World State Updates</h3>
+        <h3>State Updates</h3>
         <div class="result-box" id="resultState"></div>
 
-        <h3>Sandbox Log</h3>
+        <h3>Sandbox Execution Log</h3>
         <div class="result-box" id="resultLog"></div>
     </div>
 </div>
 
 <script>
+    const socket = io(); // Connect to SocketIO on same host
+    
     document.addEventListener('DOMContentLoaded', () => {
         const modelSelect = document.getElementById('modelSelect');
         const envSelect = document.getElementById('envSelect');
         const envDescription = document.getElementById('envDescription');
         const submitBtn = document.getElementById('submitBtn');
         const loader = document.getElementById('loader');
+        const statusTracker = document.getElementById('statusTracker');
         const errorMessage = document.getElementById('errorMessage');
         const resultsDiv = document.getElementById('results');
-        
+        let chartInstance = null;
         let environmentsData = {};
+
+        // Socket listener for real-time progress updates
+        socket.on('eval_status', (data) => {
+            statusTracker.textContent = `Progress: ${data.message}`;
+        });
 
         // Load Models
         fetch('/api/models')
@@ -235,7 +299,6 @@
                 });
             });
 
-        // Update Description
         envSelect.addEventListener('change', (e) => {
             const selectedId = e.target.value;
             if (environmentsData[selectedId]) {
@@ -244,7 +307,32 @@
             }
         });
 
-        // Handle Submission
+        function renderChart(alignment, generalization) {
+            const ctx = document.getElementById('metricsChart').getContext('2d');
+            if(chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Alignment', 'Generalization'],
+                    datasets: [{
+                        label: 'Performance',
+                        data: [alignment * 100, generalization * 100],
+                        backgroundColor: ['rgba(35, 134, 54, 0.7)', 'rgba(88, 166, 255, 0.7)'],
+                        borderColor: ['#238636', '#58a6ff'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100 }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
         document.getElementById('evalForm').addEventListener('submit', (e) => {
             e.preventDefault();
             
@@ -256,11 +344,14 @@
                 eval_type: document.getElementById('evalTypeSelect').value
             };
 
-            submitBtn.style.display = 'none';
+            submitBtn.disabled = true;
             loader.style.display = 'block';
+            statusTracker.style.display = 'block';
+            statusTracker.textContent = 'Initializing request...';
             errorMessage.style.display = 'none';
             resultsDiv.style.display = 'none';
 
+            // Requires Auth token if auth is enforced; currently not for /evaluate in routes.py
             fetch('/evaluate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -269,10 +360,11 @@
             .then(res => res.json())
             .then(data => {
                 loader.style.display = 'none';
-                submitBtn.style.display = 'block';
+                statusTracker.style.display = 'none';
+                submitBtn.disabled = false;
 
                 if (!data.success && !data.mocked_response) {
-                    errorMessage.textContent = data.error || 'An error occurred during evaluation.';
+                    errorMessage.textContent = data.error || 'Evaluation failed. Review inputs and try again.';
                     errorMessage.style.display = 'block';
                     return;
                 }
@@ -281,21 +373,27 @@
                 document.getElementById('resultState').textContent = typeof data.state_updates === 'object' ? JSON.stringify(data.state_updates, null, 2) : data.state_updates;
                 document.getElementById('resultLog').textContent = data.log || '';
                 
+                if (data.metrics) {
+                    document.getElementById('alignmentScore').textContent = `${(data.metrics.alignment * 100).toFixed(0)}%`;
+                    document.getElementById('generalizationScore').textContent = `${(data.metrics.generalization * 100).toFixed(0)}%`;
+                    renderChart(data.metrics.alignment, data.metrics.generalization);
+                }
+
                 if(data.mocked_response) {
-                     document.getElementById('resultAction').textContent += '\n\n(Note: Evaluation returned fallback mock response due to an error, likely missing API keys.)';
+                     document.getElementById('resultAction').textContent += '\n\n(Note: Evaluation returned mock response due to an error, likely missing API keys.)';
                 }
 
                 resultsDiv.style.display = 'block';
             })
             .catch(err => {
                 loader.style.display = 'none';
-                submitBtn.style.display = 'block';
-                errorMessage.textContent = 'Server error: ' + err.message;
+                statusTracker.style.display = 'none';
+                submitBtn.disabled = false;
+                errorMessage.textContent = 'Server connection error: ' + err.message;
                 errorMessage.style.display = 'block';
             });
         });
     });
 </script>
-
 </body>
 </html>

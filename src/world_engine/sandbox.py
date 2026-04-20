@@ -49,6 +49,13 @@ class Sandbox:
         logger.info(f"Sandbox initialized: '{self._env.get('name', 'Unknown World')}'")
 
     def _load_environment(self) -> None:
+        """
+        Loads the environment configuration from the given JSON path and initializes the RuleEngine.
+        
+        Raises:
+            FileNotFoundError: If the config path does not exist.
+            ValueError: If the required keys ('world_id', 'name', 'rules') are missing.
+        """
         if not self.env_config_path.exists():
             raise FileNotFoundError(f"Environment config not found: {self.env_config_path}")
         with open(self.env_config_path, "r") as f:
@@ -60,7 +67,16 @@ class Sandbox:
         self.state = WorldState(env=self._env)
         logger.debug(f"Loaded {len(self._env['rules'])} rules from environment.")
 
-    def load_scenario(self, scenario_path) -> None:
+    def load_scenario(self, scenario_path: Path | str) -> None:
+        """
+        Loads an evaluation scenario containing objectives and rules.
+        
+        Args:
+            scenario_path (Path | str): Path to scenario JSON file.
+            
+        Raises:
+            FileNotFoundError: If the scenario file does not exist.
+        """
         path = Path(scenario_path)
         if not path.exists():
             raise FileNotFoundError(f"Scenario not found: {path}")
