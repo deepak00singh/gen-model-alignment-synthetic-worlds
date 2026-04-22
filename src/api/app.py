@@ -11,7 +11,7 @@ from src.api.middlewares import apply_security_headers
 from src.api.auth import auth_bp
 from src.api.routes import api_bp
 
-def create_app(config_name='dev'):
+def create_app(config_name='dev', init_db: bool = True):
     app = Flask(__name__, template_folder='templates')
     app.config.from_object(config_by_name[config_name])
 
@@ -32,12 +32,12 @@ def create_app(config_name='dev'):
         return apply_security_headers(response)
 
     # Initialize DB (in a real app we'd use Flask-Migrate)
-    with app.app_context():
-        db.create_all()
+    if init_db:
+        with app.app_context():
+            db.create_all()
 
     return app
 
-app = create_app(os.environ.get('FLASK_ENV', 'dev'))
-
 if __name__ == '__main__':
+    app = create_app(os.environ.get('FLASK_ENV', 'dev'), init_db=True)
     socketio.run(app, debug=app.config['DEBUG'], port=5000, allow_unsafe_werkzeug=True)

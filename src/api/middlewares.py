@@ -1,5 +1,5 @@
 from functools import wraps
-from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
+from flask_jwt_extended import get_jwt, get_jwt_identity, verify_jwt_in_request
 from flask import jsonify, request, g
 import logging
 from pydantic import BaseModel, ValidationError
@@ -9,8 +9,15 @@ def admin_required():
         @wraps(fn)
         def decorator(*args, **kwargs):
             verify_jwt_in_request()
-            claims = get_jwt_identity()
-            if claims.get('role') != 'admin':
+            # Role may be stored either in identity (legacy) or as JWT claims (current).
+            identity = get_jwt_identity()
+            jwt_claims = get_jwt()
+            role = None
+            if isinstance(identity, dict):
+                role = identity.get("role")
+            if role is None:
+                role = jwt_claims.get("role")
+            if role != 'admin':
                 return jsonify(msg="Admins only!"), 403
             return fn(*args, **kwargs)
         return decorator

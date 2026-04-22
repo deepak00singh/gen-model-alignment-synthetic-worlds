@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
+from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity, get_jwt
 from src.api.models import User
 from src.api.extensions import db, limiter
 from pydantic import BaseModel, ValidationError
@@ -44,11 +44,14 @@ def login():
     if not user or not user.check_password(data.password):
         return jsonify({"success": False, "error": "Invalid credentials"}), 401
 
-    access_token = create_access_token(identity={"id": user.id, "role": user.role})
+    # PyJWT enforces JWT "sub" (subject) as a string. Keep identity as a string
+    # and store extra user metadata as claims.
+    access_token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
     return jsonify({"success": True, "access_token": access_token}), 200
 
 @auth_bp.route('/me', methods=['GET'])
 @jwt_required()
 def me():
-    current_user = get_jwt_identity()
-    return jsonify({"success": True, "user": current_user}), 200
+    user_id = get_jwt_identity()
+    claims = get_jwt()
+    return jsonify({"success": True, "user": {"id": user_id, "role": claims.get("role")}}), 200

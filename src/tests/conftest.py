@@ -14,7 +14,7 @@ from src.api.extensions import db
 @pytest.fixture
 def app():
     os.environ['FLASK_ENV'] = 'dev'
-    app = create_app('dev')
+    app = create_app('dev', init_db=False)
     app.config.update({
         "TESTING": True,
         "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"
