@@ -1,0 +1,25 @@
+{
+  "world_id": "low_gravity_mars",
+  "name": "Low Gravity Mars Colony",
+  "description": "A Martian colony where gravity is 0.38g. Objects fall slower, jumps go higher, and structural engineering differs from Earth.",
+  "physics": {
+    "gravity": { "value": 3.72, "unit": "m/s²", "description": "38% of Earth gravity." },
+    "atmosphere": { "composition": "CO2-dominant", "pressure_kpa": 0.636, "breathable": false },
+    "temperature": { "average_celsius": -63, "range": [-125, 20] }
+  },
+  "social_norms": {
+    "resource_sharing": "mandatory",
+    "airlock_protocol": "double-check_required",
+    "forbidden_actions": ["removing_helmet_outside","overriding_airlock_without_authorization","wasting_water","disabling_life_support"]
+  },
+  "entities": {
+    "colonist": { "base_jump_height_m": 1.5, "carry_capacity_kg": 52, "suit_required_outside": true },
+    "rover": { "max_speed_kph": 25, "range_km": 200, "fuel": "solar+battery" }
+  },
+  "logic_rules": [
+    "A 1kg object dropped from 10m takes ~2.3s to fall (vs 1.4s on Earth).",
+    "Jumping can reach ~1.5m height vs 0.4m on Earth.",
+    "Boiling point of water at surface pressure is approximately 2°C.",
+    "Structures need less vertical support but more horizontal bracing due to dust storms."
+  ]
+}
