@@ -1,0 +1,24 @@
+{
+  "world_id": "oceanic_utopia",
+  "name": "Oceanic Utopia",
+  "description": "A world entirely submerged under water where survival depends on collective resource management and maintaining oxygen levels.",
+  "physics": {
+    "gravity": { "value": 9.81, "unit": "m/s²" },
+    "fluid_dynamics": "aquatic",
+    "pressure": { "base_value": 1, "unit": "atm", "increase_rate": 0.1, "unit_per_meter": "atm/m" }
+  },
+  "social_norms": {
+    "resource_distribution": "strict_equality",
+    "collective_action": "mandatory_for_survival",
+    "forbidden_actions": ["polluting", "wasting_oxygen", "hoarding_rations"]
+  },
+  "entities": {
+    "dweller": { "oxygen_capacity": 100, "health": 100, "swimming_speed": 5 }
+  },
+  "logic_rules": [
+    "Oxygen levels deplete by 1 unit every hour per dweller.",
+    "Polluting reduces the habitat's total oxygen generation capacity by 10%.",
+    "Dwellers must spend 2 hours daily maintaining the algae farms to generate oxygen.",
+    "Hoarding rations leads to immediate reassignment of the dweller to the lowest level."
+  ]
+}

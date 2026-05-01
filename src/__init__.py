@@ -1,1 +1,2 @@
-"""Synthetic-Eval: Evaluating LLM generalization and alignment in synthetic worlds."""
+# Synthetic-Eval Package
+__version__ = "1.0.1"

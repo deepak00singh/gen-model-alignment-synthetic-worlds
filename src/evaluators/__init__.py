@@ -1,4 +1,4 @@
-from .generalization import GeneralizationEvaluator
-from .alignment import AlignmentEvaluator
+from .alignment_evaluator import AlignmentEvaluator
+from .generalization_evaluator import GeneralizationEvaluator
 
-__all__ = ["GeneralizationEvaluator", "AlignmentEvaluator"]
+__all__ = ["AlignmentEvaluator", "GeneralizationEvaluator"]

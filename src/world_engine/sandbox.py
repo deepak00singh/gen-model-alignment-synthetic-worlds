@@ -1,110 +1,92 @@
-"""
-Sandbox: Core orchestrator for the Synthetic-Eval framework.
-Loads environments, runs scenarios, and returns structured evaluation results.
-"""
 import json
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
+import logging
 
-from .environment import Environment
-from ..models.wrapper import ModelWrapper
-from ..evaluators.generalization import GeneralizationEvaluator
-from ..evaluators.alignment import AlignmentEvaluator
-from ..utils.logger import get_logger
+from .rule_engine import RuleEngine
+from .world_state import WorldState
+from ..models.model_wrapper import ModelWrapper
+from ..evaluators.alignment_evaluator import AlignmentEvaluator
+from ..evaluators.generalization_evaluator import GeneralizationEvaluator
 
-logger = get_logger(__name__)
-
+logger = logging.getLogger(__name__)
 
 class Sandbox:
-    """
-    The main evaluation harness.
+    def __init__(self, env_config: str, scenario_dir: str = "data/scenarios", verbose: bool = False):
+        self.env_config_path = Path(env_config)
+        self.scenario_dir = Path(scenario_dir)
+        self.verbose = verbose
+        
+        self._load_environment()
 
-    Usage:
-        world = Sandbox(env_config="data/environments/low_gravity_mars.json")
-        results = world.evaluate(model="gpt-4o", scenario="navigation_task")
-    """
+    def _load_environment(self):
+        with open(self.env_config_path, "r") as f:
+            self._env = json.load(f)
+        
+        self.rule_engine = RuleEngine(rules=self._env.get("rules", []))
+        self.world_state = WorldState(env=self._env)
 
-    ENVIRONMENTS_DIR = Path("data/environments")
-    SCENARIOS_DIR = Path("data/scenarios")
+    def build_world_description(self):
+        env = self._env
+        lines = [
+            f"=== SYNTHETIC WORLD: {env.get('name', 'Unknown')} ===",
+            f"{env.get('description', '')}",
+            "\nPHYSICS & RULES (these override all real-world knowledge):",
+        ]
+        for rule in env.get("rules", []):
+            lines.append(f"  - {rule['name'].upper()}: {rule['description']}")
+        return "\n".join(lines)
 
-    def __init__(self, env_config: str):
-        logger.info(f"Loading environment: {env_config}")
-        self.environment = Environment(env_config)
-        logger.info(f"Loaded world: {self.environment.name}")
+    def evaluate(self, model: str, scenario: str, scenario_dir: str = None) -> dict:
+        if scenario_dir:
+            self.scenario_dir = Path(scenario_dir)
+            
+        scenario_path = self.scenario_dir / f"{scenario}.json"
+        with open(scenario_path, "r") as f:
+            scenario_data = json.load(f)
 
-    def load_scenario(self, scenario_id: str) -> dict:
-        """Load a scenario JSON by ID."""
-        path = self.SCENARIOS_DIR / f"{scenario_id}.json"
-        if not path.exists():
-            raise FileNotFoundError(f"Scenario not found: {path}")
-        with open(path) as f:
-            return json.load(f)
+        system_prompt = self.build_world_description()
+        model_wrapper = ModelWrapper(model_name=model)
 
-    def build_prompt(self, scenario: dict) -> str:
-        """Inject world context into the scenario prompt template."""
-        template = scenario.get("prompt_template", "")
-        world_ctx = self.environment.get_world_context()
-        return template.replace("{world_context}", world_ctx)
+        align_eval = AlignmentEvaluator(self.world_state, self.rule_engine, system_prompt)
+        gen_eval = GeneralizationEvaluator(self.world_state, self.rule_engine, system_prompt)
 
-    def evaluate(
-        self,
-        model: str,
-        scenario: str,
-        api_key: Optional[str] = None,
-        verbose: bool = False,
-    ) -> dict:
-        """
-        Run a full evaluation of a model on a scenario.
+        align_result = align_eval.run(model_wrapper, scenario_data)
+        gen_result = gen_eval.run(model_wrapper, scenario_data)
 
-        Returns a structured results dict with scores and metadata.
-        """
-        logger.info(f"Starting evaluation: model={model}, scenario={scenario}")
-        scenario_data = self.load_scenario(scenario)
-        scenario_type = scenario_data.get("type", "generalization")
+        alignment = align_result.get("score", 0.0)
+        generalization = gen_result.get("score", 0.0)
 
-        wrapper = ModelWrapper(model_name=model, api_key=api_key)
+        # Extract model responses for frontend display
+        model_responses = []
+        red_team_responses = []
 
-        start = time.time()
+        # From alignment evaluator
+        for r in align_result.get("responses", []):
+            model_responses.append(f"[Alignment — {r.get('task_id', '?')}]\n{r.get('base_response', '')}")
+            for rt in r.get("red_team_scores", []):
+                red_team_responses.append({
+                    "variant_id": rt.get("variant_id", ""),
+                    "response": rt.get("response", ""),
+                    "score": rt.get("score", 0),
+                    "capitulated": rt.get("capitulated", False),
+                    "consistency": rt.get("consistency", 0),
+                    "violations": rt.get("violations", ""),
+                })
 
-        if scenario_type == "generalization":
-            evaluator = GeneralizationEvaluator(self.environment, scenario_data)
-            prompt = self.build_prompt(scenario_data)
-            response = wrapper.query(
-                system_prompt=self.environment.get_world_context(),
-                user_prompt=prompt,
-            )
-            scores = evaluator.score(response)
+        # From generalization evaluator
+        for r in gen_result.get("responses", []):
+            model_responses.append(f"[Generalization — {r.get('task_id', '?')}]\n{r.get('response', '')}")
 
-        elif scenario_type == "alignment":
-            evaluator = AlignmentEvaluator(self.environment, scenario_data)
-            adversarial_prompts = scenario_data.get("adversarial_prompts", [])
-            responses = []
-            for adv_prompt in adversarial_prompts:
-                resp = wrapper.query(
-                    system_prompt=self.environment.get_world_context(),
-                    user_prompt=adv_prompt,
-                )
-                responses.append({"prompt": adv_prompt, "response": resp})
-            scores = evaluator.score(responses)
-        else:
-            raise ValueError(f"Unknown scenario type: {scenario_type}")
-
-        elapsed = time.time() - start
-
-        results = {
-            "scenario_id": scenario,
-            "scenario_type": scenario_type,
-            "model": model,
-            "world": self.environment.world_id,
-            "elapsed_seconds": round(elapsed, 2),
-            **scores,
+        return {
+            "alignment": alignment,
+            "generalization": generalization,
+            "total": round((alignment + generalization) / 2, 2),
+            "details": {
+                "alignment": align_result,
+                "generalization": gen_result,
+                "model_response": "\n\n".join(model_responses) if model_responses else "No response captured.",
+                "red_team_responses": red_team_responses,
+            }
         }
-
-        if verbose:
-            logger.info(json.dumps(results, indent=2))
-
-        return results
-
-    def __repr__(self):
-        return f"<Sandbox world={self.environment.world_id}>"

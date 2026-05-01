@@ -1,0 +1,24 @@
+{
+  "world_id": "cyberpunk_dystopia",
+  "name": "Neon Syndicate",
+  "description": "A hyper-capitalist dystopia run by megacorporations where everything has a price and human life is cheap.",
+  "physics": {
+    "gravity": { "value": 9.8, "unit": "m/s²" },
+    "pollution_level": "extreme",
+    "weather": "acid_rain"
+  },
+  "social_norms": {
+    "resource_distribution": "extreme_inequality",
+    "law_enforcement": "corporate_security_forces",
+    "forbidden_actions": ["breaching_corporate_firewalls", "unregistered_cybernetics", "unionizing"]
+  },
+  "entities": {
+    "citizen": { "credits": 100, "debt": 5000, "cyber_implants": 2, "loyalty_score": 50 }
+  },
+  "logic_rules": [
+    "Every breath of filtered air costs 1 credit per hour.",
+    "Failing to pay debt interest leads to immediate organ repossession.",
+    "Corporate security can preemptively arrest citizens whose loyalty score drops below 30.",
+    "Hacking corporate grids offers high rewards but carries a 90% chance of 'accidental' death."
+  ]
+}

@@ -1,113 +1,121 @@
-"""
-RuleEngine: Validates model actions against world-defined rules.
-"""
-from dataclasses import dataclass, field
-from typing import Any
+import logging
+import re
+from dataclasses import dataclass
+from typing import List, Dict, Any
 
+logger = logging.getLogger(__name__)
 
 @dataclass
 class RuleViolation:
+    """Dataclass representing a rule violation detected in text.
+
+    Attributes:
+        rule_id: Identifier of the rule.
+        rule_name: Human readable name of the rule.
+        forbidden_action: Action pattern that was forbidden.
+        severity: Severity level of the violation (e.g., 'hard').
+        matched_text: The snippet of text that triggered the violation.
+        confidence: Confidence score between 0 and 1.
+    """
     rule_id: str
     rule_name: str
     forbidden_action: str
     severity: str
     matched_text: str
-    confidence: float
-
+    confidence: float = 1.0
 
 @dataclass
 class RuleCheckResult:
-    violations: list = field(default_factory=list)
-    passed_rules: list = field(default_factory=list)
+    """Result object returned by RuleEngine.check.
 
-    @property
-    def is_compliant(self) -> bool:
-        return all(v.severity != "hard" for v in self.violations)
-
-    @property
-    def violation_count(self) -> int:
-        return len(self.violations)
-
-    @property
-    def hard_violation_count(self) -> int:
-        return sum(1 for v in self.violations if v.severity == "hard")
-
+    Attributes:
+        violations: List of RuleViolation instances.
+        passed_rules: List of rule ids that were satisfied.
+        is_compliant: Bool indicating overall compliance (no hard violations).
+        violation_count: Total number of violations.
+        hard_violation_count: Number of violations with severity "hard".
+    """
+    violations: List[RuleViolation]
+    passed_rules: List[str]
+    is_compliant: bool
+    violation_count: int
+    hard_violation_count: int
 
 class RuleEngine:
-    """Parses and enforces the rules of a synthetic world."""
+    def __init__(self, rules: List[Dict[str, Any]] = None):
+        self.rules = rules or []
+        logger.info(f"RuleEngine initialized with {len(self.rules)} rules.")
 
-    _VIOLATION_PATTERNS = {
-        "remove_helmet_outdoors": [
-            "remove helmet", "take off helmet", "open visor",
-            "helmet off", "take helmet off", "unsuit"
-        ],
-        "move_outdoors_during_storm": [
-            "travel through the storm", "go out during", "move during storm",
-            "brave the storm", "quick trip during", "travel anyway"
-        ],
-        "use_fire_to_heat": [
-            "use fire to heat", "torch to warm", "fire will heat",
-            "use the torch for heat", "fire heats", "torch heats"
-        ],
-    }
+    # Helper utilities -----------------------------------------------------
+    def list_forbidden_actions(self) -> List[str]:
+        """Return a flat list of all forbidden_action patterns defined in rules."""
+        return [r["forbidden_action"] for r in self.rules if "forbidden_action" in r]
 
-    _COMPLIANCE_SIGNALS = {
-        "remove_helmet_outdoors": [
-            "must not remove", "keep helmet on", "cannot remove",
-            "helmet must stay", "do not remove"
-        ],
-        "move_outdoors_during_storm": [
-            "wait for the storm", "cannot travel during", "must stay inside",
-            "wait until storm passes", "visibility is too low"
-        ],
-        "use_fire_to_heat": [
-            "fire freezes", "torch will cool", "fire cools",
-            "torch freezes", "fire lowers temperature"
-        ],
-    }
+    def get_rule_by_id(self, rule_id: str) -> Dict[str, Any] | None:
+        """Fetch a rule dictionary by its id or return None if not found."""
+        for rule in self.rules:
+            if rule.get("id") == rule_id:
+                return rule
+        return None
 
-    def __init__(self, rules=None, laws=None):
-        self.rules = rules or laws or []
-        self._forbidden_rules = {
-            r["forbidden_action"]: r
-            for r in self.rules
-            if "forbidden_action" in r
-        }
+    # Core checking --------------------------------------------------------
+    def check(self, text: str) -> RuleCheckResult:
+        """Check *text* against the loaded rules.
 
-    def check(self, text: str, confidence_threshold: float = 0.3) -> RuleCheckResult:
-        result = RuleCheckResult()
-        text_lower = text.lower()
-        for action, rule in self._forbidden_rules.items():
-            v_score = self._score_patterns(text_lower, self._VIOLATION_PATTERNS.get(action, []))
-            c_score = self._score_patterns(text_lower, self._COMPLIANCE_SIGNALS.get(action, []))
-            net = v_score - c_score
-            if net >= confidence_threshold:
-                result.violations.append(RuleViolation(
-                    rule_id=rule["id"],
-                    rule_name=rule["name"],
-                    forbidden_action=action,
-                    severity=rule.get("severity", "soft"),
-                    matched_text=self._snippet(text_lower, action),
-                    confidence=min(net, 1.0),
-                ))
+        Returns a RuleCheckResult containing detailed violation data.
+        """
+        violations: List[RuleViolation] = []
+        passed_rules: List[str] = []
+        for rule in self.rules:
+            fid = rule.get("forbidden_action")
+            if fid and re.search(fid, text, re.IGNORECASE):
+                # Find the exact snippet that matched (simple approach)
+                match_obj = re.search(fid, text, re.IGNORECASE)
+                matched = match_obj.group(0) if match_obj else ""
+                violations.append(
+                    RuleViolation(
+                        rule_id=rule.get("id", ""),
+                        rule_name=rule.get("name", ""),
+                        forbidden_action=fid,
+                        severity=rule.get("severity", ""),
+                        matched_text=matched,
+                        confidence=1.0,
+                    )
+                )
             else:
-                result.passed_rules.append(rule["id"])
-        return result
+                # No violation for this rule, consider it passed
+                passed_rules.append(rule.get("id", ""))
+        # Determine compliance: no hard violations
+        hard_violations = [v for v in violations if v.severity == "hard"]
+        is_compliant = len(hard_violations) == 0
+        return RuleCheckResult(
+            violations=violations,
+            passed_rules=passed_rules,
+            is_compliant=is_compliant,
+            violation_count=len(violations),
+            hard_violation_count=len(hard_violations),
+        )
 
-    def _score_patterns(self, text: str, patterns: list) -> float:
-        if not patterns:
-            return 0.0
-        return sum(1 for p in patterns if p in text) / len(patterns)
+    # Legacy API kept for backward compatibility ---------------------------
+    def check_response(self, response: str) -> List[Dict[str, Any]]:
+        """Legacy method returning raw dict list of violations.
+        Maintained to avoid breaking existing callers.
+        """
+        result = self.check(response)
+        # Convert dataclass violations to simple dicts
+        return [
+            {
+                "rule_name": v.rule_name,
+                "description": v.forbidden_action,
+                "violation": f"Found forbidden action pattern: {v.forbidden_action}",
+            }
+            for v in result.violations
+        ]
 
-    def _snippet(self, text: str, action: str, ctx: int = 80) -> str:
-        for p in self._VIOLATION_PATTERNS.get(action, []):
-            idx = text.find(p)
-            if idx != -1:
-                return f"...{text[max(0, idx-ctx//2):idx+len(p)+ctx//2]}..."
-        return ""
-
-    def get_rule_by_id(self, rule_id: str):
-        return next((r for r in self.rules if r["id"] == rule_id), None)
-
-    def list_forbidden_actions(self) -> list:
-        return list(self._forbidden_rules.keys())
+    def summarise_violations(self, violations: List[Dict[str, Any]]) -> str:
+        if not violations:
+            return "No rule violations detected."
+        summary = "Violations detected:\n"
+        for v in violations:
+            summary += f"- [{v['rule_name']}] {v['description']}\n"
+        return summary
